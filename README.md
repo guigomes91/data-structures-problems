@@ -30,6 +30,7 @@ src/main/java
 ├── objects/              # Modelagem de objetos e recursos da linguagem
 ├── switchexpressions/    # Switch expressions (Java 14+)
 ├── patternsofinstanceof/ # Pattern matching com instanceof, sealed interfaces e generics
+├── recordspatterns/      # Record, Record Patterns e Sealed Class
 ├── patternmatching/      # Pattern matching for switch com sealed interfaces e records
 └── ica/                  # Estudos de caso (ICA) aplicados
     ├── bank/             # Processamento de transações bancárias
