@@ -1,57 +1,113 @@
 package recordspatterns;
 
+/**
+ * getcaramelo.dev | Série Java Moderno: Record Patterns
+ *
+ * Guarded Patterns no Java 21: regras de negócio direto no switch.
+ *   - Record Patterns (JEP 440): desestruturação de records no case
+ *   - Pattern Matching for switch (JEP 441): cláusula `when` para guardas
+ */
+
 import java.math.BigDecimal;
 import java.util.List;
 
-/**
- * Java 21 - Switch + Record Patterns (JEP 440)
- * Roteamento de eventos de pagamento com deconstrução de records.
- */
 public class RoteadorPagamentos {
 
-    // ----- Modelo de domínio -----
-    record Portador(String nome, String documento) {}
+    interface Pagamento {}
 
-    interface EventoPagamento {}
+    record Pix(BigDecimal valor, String chave) implements Pagamento {
 
-    record PagamentoPix(String chave, BigDecimal valor) implements EventoPagamento {}
+        // Construtor compacto: validação na entrada, sem redeclarar componentes
+        Pix {
+            if (valor == null || valor.signum() <= 0) {
+                throw new IllegalArgumentException("Pix exige valor positivo");
+            }
+            if (chave == null || chave.isBlank()) {
+                throw new IllegalArgumentException("Pix exige chave");
+            }
+        }
+    }
 
-    record PagamentoCartao(BigDecimal valor, Portador portador) implements EventoPagamento {}
+    record Cartao(BigDecimal valor, int parcelas) implements Pagamento {
 
-    record PagamentoBoleto(String linhaDigitavel, BigDecimal valor) implements EventoPagamento {}
+        Cartao {
+            if (valor == null || valor.signum() <= 0) {
+                throw new IllegalArgumentException("Cartão exige valor positivo");
+            }
+            if (parcelas < 1) {
+                throw new IllegalArgumentException("Parcelas mínimas: 1");
+            }
+        }
+    }
 
-    // ----- Roteamento com switch + record patterns -----
-    static String triagem(EventoPagamento evento) {
-        return switch (evento) {
-            // Deconstrução direta: tipo testado e campos extraídos na mesma linha
-            case PagamentoPix(var chave, var valor) ->
-                    "Pix de R$ " + valor + " recebido na chave " + chave;
+    record Boleto(BigDecimal valor, String codigoBarras) implements Pagamento {}
 
-            // Deconstrução aninhada: desmonta o Portador dentro do PagamentoCartao
-            case PagamentoCartao(var valor, Portador(var nome, var doc)) ->
-                    "Cartão de " + nome + " (doc " + doc + "): R$ " + valor;
+    static final BigDecimal LIMITE_ANTIFRAUDE = new BigDecimal("10000.00");
+    static final int MAX_PARCELAS = 12;
 
-            // Guarded pattern: condição extra direto no case
-            case PagamentoBoleto(var linha, var valor) when valor.compareTo(new BigDecimal("5000")) > 0 ->
-                    "Boleto de alto valor (R$ " + valor + "): enviar para análise manual";
+    static String rotearComInstanceof(Pagamento pagamento) {
+        if (pagamento instanceof Pix(var valor, var chave)
+                && valor.compareTo(LIMITE_ANTIFRAUDE) > 0) {
+            return encaminharParaAnaliseManual(pagamento);
+        }
+        if (pagamento instanceof Pix(var valor, var chave)) {
+            return aprovarInstantaneo(chave, valor);
+        }
+        return registrarPendencia(pagamento);
+    }
 
-            case PagamentoBoleto(var linha, var valor) ->
-                    "Boleto de R$ " + valor + " aguardando compensação";
+    static String rotear(Pagamento pagamento) {
+        return switch (pagamento) {
+            case Pix(var valor, var chave) when valor.compareTo(LIMITE_ANTIFRAUDE) > 0 ->
+                    encaminharParaAnaliseManual(pagamento);
 
-            default -> "Evento não mapeado: " + evento;
+            case Pix(var valor, var chave) ->
+                    aprovarInstantaneo(chave, valor);
+
+            case Cartao(var valor, var parcelas) when parcelas > MAX_PARCELAS ->
+                    rejeitar("Parcelamento acima do permitido: " + parcelas + "x");
+
+            case Cartao(var valor, var parcelas) ->
+                    enviarParaAdquirente(valor, parcelas);
+
+            default -> registrarPendencia(pagamento);
         };
     }
 
-    // ----- Simulação de eventos chegando do gateway -----
+    static String encaminharParaAnaliseManual(Pagamento pagamento) {
+        return "[ANÁLISE MANUAL] Acima do limite antifraude: " + pagamento;
+    }
+
+    static String aprovarInstantaneo(String chave, BigDecimal valor) {
+        return "[APROVADO] Pix de R$ " + valor + " para a chave " + chave;
+    }
+
+    static String rejeitar(String motivo) {
+        return "[REJEITADO] " + motivo;
+    }
+
+    static String enviarParaAdquirente(BigDecimal valor, int parcelas) {
+        return "[ADQUIRENTE] Cartão de R$ " + valor + " em " + parcelas + "x";
+    }
+
+    static String registrarPendencia(Pagamento pagamento) {
+        return "[PENDÊNCIA] Tipo sem regra dedicada: " + pagamento;
+    }
+
     public static void main(String[] args) {
-        var eventos = List.of(
-                new PagamentoPix("financeiro@loja.com.br", new BigDecimal("189.90")),
-                new PagamentoCartao(new BigDecimal("1250.00"),
-                        new Portador("Ana Souza", "123.456.789-00")),
-                new PagamentoBoleto("34191.79001 01043.510047", new BigDecimal("7800.00")),
-                new PagamentoBoleto("34191.79001 01043.510055", new BigDecimal("320.00"))
+        List<Pagamento> pagamentos = List.of(
+                new Pix(new BigDecimal("150.00"), "dev@getcaramelo.dev"),
+                new Pix(new BigDecimal("15000.00"), "fornecedor@empresa.com"),
+                new Cartao(new BigDecimal("2400.00"), 6),
+                new Cartao(new BigDecimal("2400.00"), 24),
+                new Boleto(new BigDecimal("890.00"), "34191.79001 01043.510047")
         );
 
-        eventos.forEach(evento -> System.out.println(triagem(evento)));
+        System.out.println("-- switch + when (JEP 440 + 441) --");
+        pagamentos.forEach(p -> System.out.println(rotear(p)));
+
+        System.out.println();
+        System.out.println("-- instanceof + && (flow scoping) --");
+        pagamentos.forEach(p -> System.out.println(rotearComInstanceof(p)));
     }
 }
