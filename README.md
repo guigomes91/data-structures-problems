@@ -1,10 +1,15 @@
 # Java Studies
 
-Repositório de estudos em **Java 21**, reunindo implementações de estruturas de dados, algoritmos, exercícios de LeetCode, estudos de caso aplicados e experimentos com recursos modernos da linguagem (records, switch expressions, sealed interfaces, pattern matching, receiver parameters, streams).
+> Repositório de estudos em **Java 22+**, reunindo estruturas de dados, algoritmos, exercícios de LeetCode, estudos de caso, recursos modernos da linguagem e demos de GC.
+
+![Java](https://img.shields.io/badge/Java-22%2B-orange?style=flat-square&logo=openjdk)
+![Maven](https://img.shields.io/badge/Build-Maven-C71A36?style=flat-square&logo=apachemaven)
+![JUnit 5](https://img.shields.io/badge/Testes-JUnit%205-25A162?style=flat-square)
+![Status](https://img.shields.io/badge/Status-Em%20progresso-yellow?style=flat-square)
 
 ## Tecnologias
 
-- Java 21
+- Java 22+ (records, switch expressions, sealed interfaces, pattern matching e unnamed patterns)
 - Maven
 - JUnit 5 (Jupiter) para testes
 
@@ -18,24 +23,29 @@ mvn compile
 mvn test
 
 # Executar uma classe específica (com main)
-mvn compile exec:java -Dexec.mainClass="arrays.TwoSumArray"
+mvn compile exec:java -Dexec.mainClass="arrays.NestedLoops"
 ```
 
 ## Estrutura do projeto
 
-```
+```text
 src/main/java
 ├── arrays/               # Exercícios clássicos de arrays (LeetCode)
 ├── datastructures/       # Estruturas de dados e algoritmos de junção
+├── gc/                   # Demos de Garbage Collection (G1)
+├── ica/                  # Estudos de caso (ICA) aplicados
+│   ├── bank/             # Processamento de transações bancárias
+│   ├── librarysystem/    # Sistema de biblioteca (empréstimos, filas, relatórios)
+│   └── task/             # Ordenação e manipulação de tarefas com Streams
 ├── objects/              # Modelagem de objetos e recursos da linguagem
-├── switchexpressions/    # Switch expressions (Java 14+)
-├── patternsofinstanceof/ # Pattern matching com instanceof, sealed interfaces e generics
 ├── patternmatching/      # Pattern matching for switch com sealed interfaces e records
-├── recordspatterns/      # Record, Record Patterns e Sealed Class
-└── ica/                  # Estudos de caso (ICA) aplicados
-    ├── bank/             # Processamento de transações bancárias
-    ├── librarysystem/    # Sistema de biblioteca (empréstimos, filas, relatórios)
-    └── task/             # Ordenação e manipulação de tarefas com Streams
+├── patternsofinstanceof/ # Pattern matching com instanceof, sealed interfaces e generics
+├── recordspatterns/      # Records, Record Patterns e Sealed Class
+│   └── unnamed/          # Variáveis e padrões não nomeados (Java 22+)
+└── switchexpressions/    # Switch expressions e exaustividade com sealed interfaces
+
+src/test/java
+└── arrays/TwoSumArrayTest.java
 ```
 
 ## Conteúdo por pacote
@@ -54,6 +64,10 @@ Estruturas de dados e algoritmos clássicos implementados do zero:
 - **SortMergeJoin** - algoritmo de junção por ordenação e intercalação (sort-merge join).
 - **HashJoinAlgorithms** - algoritmo de junção baseado em tabela hash (hash join).
 
+### `gc`
+Demos de Garbage Collection com foco no coletor G1:
+- **G1IdleDemo**, **G1LatencyImprovementsDemo** e **G1ThreeInOneDemo** - experimentos de latência, idle e pausas do G1.
+
 ### `objects`
 Modelagem de objetos com recursos avançados de Java:
 - **Parcel** - exemplo prático de *receiver parameters* com anotações `TYPE_USE`.
@@ -61,6 +75,7 @@ Modelagem de objetos com recursos avançados de Java:
 
 ### `switchexpressions`
 - **PlayerFactory** - factory usando switch expressions com `yield` e setas (`->`).
+- **ExhaustivenessDemo** - exaustividade de `switch` com `sealed interface` e records.
 
 ### `patternsofinstanceof`
 - **WildcardPatternExample** - wildcards genéricos (`? extends`) e pattern matching com `instanceof`.
@@ -68,6 +83,13 @@ Modelagem de objetos com recursos avançados de Java:
 
 ### `patternmatching`
 - **GestorLogistica** - pattern matching for switch (Java 21) com sealed interfaces (`Veiculo`), records (`Caminhao`, `Van`, `Drone`), padrões guardados (`when`) e ordenação de cases do mais específico para o mais genérico.
+
+### `recordspatterns`
+Estudos de records e record patterns:
+- **FiltroCatalogoDemo**, **RecordPatternsInstanceof**, **RecordPatternsGenericsDemo** - record patterns em `instanceof`, com generics e filtragem.
+- **RoteadorPagamentos** e **PagamentoWebhookDemo** - sealed interfaces, records e switch com guardas (`when`).
+- **MultiplosConstrutores**, **RecordSerializacaoDemo**, **RecordsInterfaceDemo** e **StreamsComRecords** - construtores, serialização, interfaces e streams com records.
+- **unnamed/** - cinco casos de variáveis e padrões não nomeados (`_`), recurso do Java 22+.
 
 ### `ica` (estudos de caso)
 - **bank/TransactionProcessor** - processamento de transações entre contas, limites diários e relatórios (`BigDecimal`, `records`, `Streams`).
@@ -78,4 +100,4 @@ Cada estudo de caso em `ica/` possui documentação de fases (`fase-one.md`, `fa
 
 ## Testes
 
-Os testes ficam em `src/test/java`, espelhando a estrutura de pacotes do `src/main/java` (ex: `arrays/TwoSumArrayTest.java`).
+Os testes ficam em `src/test/java` e usam JUnit 5. Atualmente há `arrays/TwoSumArrayTest.java` cobrindo `TwoSumArray`; execute tudo com `mvn test`.
